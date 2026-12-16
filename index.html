@@ -74,6 +74,11 @@
   .mode b { display: block; font-size: 16px; }
   .mode small { color: var(--hint); font-size: 13px; }
   .mode .arrow { margin-left: auto; color: var(--hint); font-size: 20px; }
+  .mode:disabled { opacity: .55; cursor: default; }
+  .mode:disabled:active { transform: none; }
+  .badge { background: var(--bad); color: #fff; border-radius: 99px; font-size: 12px; font-weight: 700; padding: 1px 8px; margin-left: 6px; }
+  .section-label { font-size: 12px; color: var(--hint); text-transform: uppercase; letter-spacing: .04em; margin: 18px 4px -10px; }
+  .clear { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--hint); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
   .best { text-align: center; color: var(--hint); font-size: 13px; margin-top: 16px; }
 
   /* ---------- quiz ---------- */
@@ -168,7 +173,21 @@
         <div><b>Ключові терміни</b><small>20 термінів</small></div>
         <div class="arrow">›</div>
       </button>
+      <button class="mode" data-mode="examples">
+        <div class="ico">💡</div>
+        <div><b>Приклади</b><small>69 питань — обери правильний приклад</small></div>
+        <div class="arrow">›</div>
+      </button>
     </div>
+    <div class="section-label">Повторення</div>
+    <div class="modes">
+      <button class="mode" data-mode="mistakes" id="mistakesBtn">
+        <div class="ico">🛠️</div>
+        <div><b>Робота над помилками<span class="badge hidden" id="mistakesBadge">0</span></b><small id="mistakesSub">Помилок поки немає</small></div>
+        <div class="arrow">›</div>
+      </button>
+    </div>
+    <button class="clear hidden" id="clearMistakes">Очистити список помилок</button>
     <div class="seg-label">Тема</div>
     <div class="seg" id="themeSeg">
       <button data-theme="light">☀️ Світла</button>
@@ -292,7 +311,33 @@ const QUESTIONS = DATA.questions.map((q, i) => ({
 const TERMS = DATA.terms.map((t, i) => ({
   id: t.id, kind: "t", tag: "Термін №" + t.n, prompt: "What is “" + t.term + "”?", answer: t.a, example: "", idx: i,
 }));
-const BY_ID = Object.fromEntries([...QUESTIONS, ...TERMS].map(x => [x.id, x]));
+const EXAMPLES = DATA.questions.filter(q => q.ex).map((q, i) => ({
+  id: "e" + q.n, kind: "e", tag: "Приклад · питання №" + q.n, prompt: q.q, answer: q.ex,
+  extraLabel: "Відповідь", extra: q.a, idx: i,
+}));
+QUESTIONS.forEach(x => { x.extraLabel = "Example"; x.extra = x.example; });
+TERMS.forEach(x => { x.extraLabel = ""; x.extra = ""; });
+const BY_ID = Object.fromEntries([...QUESTIONS, ...TERMS, ...EXAMPLES].map(x => [x.id, x]));
+
+// ---------- робота над помилками (зберігається між запусками) ----------
+// Неправильна відповідь у будь-якому режимі додає питання сюди, правильна — прибирає.
+let mistakes = new Set((store("mistakes") || "").split(",").filter(id => id && BY_ID[id]));
+const cloud = tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast("6.9") ? tg.CloudStorage : null;
+function saveMistakes() {
+  const v = [...mistakes].join(",");
+  store("mistakes", v);
+  try { if (cloud) cloud.setItem("mistakes", v); } catch (e) {}
+}
+if (cloud) {
+  try {
+    cloud.getItem("mistakes", (err, v) => {
+      if (err || v == null) return;
+      v.split(",").filter(id => id && BY_ID[id]).forEach(id => mistakes.add(id));
+      store("mistakes", [...mistakes].join(","));
+      refreshHome();
+    });
+  } catch (e) {}
+}
 
 function shuffle(a) {
   a = a.slice();
@@ -306,8 +351,8 @@ function shuffle(a) {
 // 3 неправильні відповіді: беремо відповіді з сусідніх (схожих за темою) питань,
 // щоб варіанти не вгадувались занадто легко.
 function distractors(item) {
-  const list = item.kind === "q" ? QUESTIONS : TERMS;
-  const radius = item.kind === "q" ? 6 : 20;
+  const list = item.kind === "q" ? QUESTIONS : item.kind === "e" ? EXAMPLES : TERMS;
+  const radius = item.kind === "t" ? 20 : 6;
   let pool = list.filter(x => x.idx !== item.idx && Math.abs(x.idx - item.idx) <= radius && x.answer !== item.answer);
   let picked = shuffle(pool).slice(0, 3);
   if (picked.length < 3) {
@@ -318,7 +363,7 @@ function distractors(item) {
 }
 
 // ---------- state ----------
-let deck = [], pos = 0, ok = 0, bad = 0, wrongIds = [], mode = "all", answered = false;
+let lastIds = null, deck = [], pos = 0, ok = 0, bad = 0, wrongIds = [], mode = "all", answered = false;
 
 const $ = id => document.getElementById(id);
 function show(id) {
@@ -329,12 +374,16 @@ function show(id) {
 }
 
 function start(m, ids) {
-  mode = m;
   let items;
-  if (ids) items = ids.map(id => BY_ID[id]);
+  if (ids) items = ids.map(id => BY_ID[id]).filter(Boolean);
   else if (m === "questions") items = QUESTIONS;
   else if (m === "terms") items = TERMS;
+  else if (m === "examples") items = EXAMPLES;
+  else if (m === "mistakes") items = [...mistakes].map(id => BY_ID[id]).filter(Boolean);
   else items = [...QUESTIONS, ...TERMS];
+  if (!items.length) { refreshHome(); show("home"); return; }
+  mode = m;
+  lastIds = ids || null;
   deck = shuffle(items);
   pos = 0; ok = 0; bad = 0; wrongIds = [];
   haptic();
@@ -379,7 +428,9 @@ function choose(btn, item) {
     else if (b === btn) b.classList.add("wrong");
     else b.classList.add("dim");
   });
-  if (right) { ok++; haptic("ok"); } else { bad++; wrongIds.push(item.id); haptic("bad"); }
+  if (right) { ok++; mistakes.delete(item.id); haptic("ok"); }
+  else { bad++; wrongIds.push(item.id); mistakes.add(item.id); haptic("bad"); }
+  saveMistakes();
   $("okCount").textContent = "✓ " + ok;
   $("badCount").textContent = "✗ " + bad;
 
@@ -387,11 +438,12 @@ function choose(btn, item) {
     ? '<div class="verdict ok">✅ Правильно!</div>'
     : '<div class="verdict bad">❌ Неправильно — правильна відповідь виділена зеленим</div>';
   $("feedback").innerHTML = html;
-  if (item.example) {
+  if (item.extra) {
     const ex = document.createElement("div");
     ex.className = "example";
-    ex.innerHTML = "<span>Example</span>";
-    ex.appendChild(document.createTextNode(item.example));
+    ex.innerHTML = "<span></span>";
+    ex.firstChild.textContent = item.extraLabel;
+    ex.appendChild(document.createTextNode(item.extra));
     $("feedback").appendChild(ex);
   }
   $("nextBtn").textContent = pos + 1 < deck.length ? "Далі →" : "Показати результат";
@@ -412,15 +464,18 @@ function finish() {
   $("resOk").textContent = "✓ " + ok;
   $("resBad").textContent = "✗ " + bad;
   $("resTitle").textContent = p >= 90 ? "Чудово! 🔥" : p >= 70 ? "Добре! 👍" : p >= 50 ? "Непогано 🙂" : "Треба ще повторити 📚";
-  $("resSub").textContent = "Правильних відповідей: " + ok + " з " + total;
+  $("resSub").textContent = "Правильних відповідей: " + ok + " з " + total +
+    (mode === "mistakes" ? (mistakes.size ? " · залишилось помилок: " + mistakes.size : " · усі помилки виправлено! 🎉") : "");
   $("ringArc").style.stroke = p >= 70 ? "var(--ok)" : p >= 50 ? "#f5a524" : "var(--bad)";
   $("retryWrong").classList.toggle("hidden", wrongIds.length === 0);
+  $("again").textContent = mode === "mistakes" ? (mistakes.size ? "🛠️ Ще раз по помилках (" + mistakes.size + ")" : "Пройти ще раз") : "Пройти ще раз";
+  if (mode === "mistakes" && !mistakes.size) $("again").classList.add("hidden"); else $("again").classList.remove("hidden");
   $("retryWrong").textContent = "🔁 Повторити помилки (" + wrongIds.length + ")";
   show("result");
   requestAnimationFrame(() => requestAnimationFrame(() => {
     $("ringArc").style.strokeDashoffset = String(402.1 * (1 - ok / total));
   }));
-  if (mode !== "retry") {
+  if (mode !== "retry" && mode !== "mistakes") {
     const key = "best_" + mode;
     const prev = parseInt(store(key) || "0", 10);
     if (p > prev) store(key, String(p));
@@ -428,10 +483,20 @@ function finish() {
   haptic(p >= 70 ? "ok" : "bad");
 }
 
+function refreshHome() {
+  showBest();
+  const n = mistakes.size;
+  $("mistakesBtn").disabled = n === 0;
+  $("mistakesBadge").textContent = n;
+  $("mistakesBadge").classList.toggle("hidden", n === 0);
+  $("mistakesSub").textContent = n === 0 ? "Помилок поки немає" : "Пройди лише ті питання, де помилявся";
+  $("clearMistakes").classList.toggle("hidden", n === 0);
+}
+
 function showBest() {
   const parts = [];
-  const names = { all: "усе", questions: "питання", terms: "терміни" };
-  for (const m of ["all", "questions", "terms"]) {
+  const names = { all: "усе", questions: "питання", terms: "терміни", examples: "приклади" };
+  for (const m of ["all", "questions", "terms", "examples"]) {
     const v = store("best_" + m);
     if (v) parts.push(names[m] + " — " + v + "%");
   }
@@ -441,17 +506,22 @@ function showBest() {
 // ---------- events ----------
 document.querySelectorAll(".mode").forEach(b => b.onclick = () => start(b.dataset.mode));
 $("nextBtn").onclick = next;
-$("again").onclick = () => start(mode === "retry" ? "all" : mode);
-$("retryWrong").onclick = () => { const ids = wrongIds.slice(); start("retry", ids); mode = "retry"; };
-$("toHome").onclick = () => { showBest(); show("home"); };
+$("again").onclick = () => start(mode, lastIds);
+$("retryWrong").onclick = () => start("retry", wrongIds.slice());
+$("toHome").onclick = () => { refreshHome(); show("home"); };
+$("clearMistakes").onclick = () => {
+  const doClear = () => { mistakes.clear(); saveMistakes(); refreshHome(); };
+  if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast("6.2")) tg.showConfirm("Очистити список помилок?", yes => { if (yes) doClear(); });
+  else if (confirm("Очистити список помилок?")) doClear();
+};
 if (tg && tg.BackButton) tg.BackButton.onClick(() => {
   if (!$("quiz").classList.contains("hidden") && pos > 0) {
-    tg.showConfirm("Вийти з тесту? Прогрес цієї спроби буде втрачено.", yes => { if (yes) { showBest(); show("home"); } });
-  } else { showBest(); show("home"); }
+    tg.showConfirm("Вийти з тесту? Прогрес цієї спроби буде втрачено.", yes => { if (yes) { refreshHome(); show("home"); } });
+  } else { refreshHome(); show("home"); }
 });
 document.querySelectorAll("#themeSeg button").forEach(b => b.onclick = () => { haptic(); applyTheme(b.dataset.theme); });
 $("themeQuick").onclick = () => { haptic(); applyTheme(currentDark() ? "light" : "dark"); };
-showBest();
+refreshHome();
 show("home");
 </script>
 </body>
