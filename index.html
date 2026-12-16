@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Theoretical Grammar — тест</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f3f5);
+    --text: var(--tg-theme-text-color, #15171a);
+    --hint: var(--tg-theme-hint-color, #8a8f98);
+    --accent: var(--tg-theme-button-color, #2f80ed);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --card: var(--tg-theme-section-bg-color, var(--bg));
+    --ok: #22a35a;
+    --ok-bg: rgba(34, 163, 90, .14);
+    --bad: #e5484d;
+    --bad-bg: rgba(229, 72, 77, .14);
+    --radius: 14px;
+  }
+  html[data-theme="light"] {
+    --bg: #ffffff; --bg2: #f2f3f5; --text: #15171a; --hint: #8a8f98;
+    --accent: #2f80ed; --accent-text: #ffffff; --card: #ffffff;
+    --ok: #1f9d55; --ok-bg: rgba(31, 157, 85, .13); --bad: #e5484d; --bad-bg: rgba(229, 72, 77, .13);
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    --bg: #17191d; --bg2: #0f1114; --text: #eceef1; --hint: #8b919b;
+    --accent: #4c94f5; --accent-text: #ffffff; --card: #1c1f24;
+    --ok: #3ccf7c; --ok-bg: rgba(60, 207, 124, .16); --bad: #ff6369; --bad-bg: rgba(255, 99, 105, .16);
+    color-scheme: dark;
+  }
+  body, .qcard, .opt, .mode, .btn, .example, .bar, .seg { transition: background-color .25s, color .25s, border-color .25s; }
+
+  /* theme switch */
+  .seg { display: flex; background: var(--card); border-radius: 12px; padding: 4px; gap: 4px; margin-top: 18px; }
+  .seg button {
+    flex: 1; border: 0; background: transparent; color: var(--hint); font: inherit; font-size: 14px; font-weight: 600;
+    padding: 9px 6px; border-radius: 9px; cursor: pointer;
+  }
+  .seg button.on { background: var(--accent); color: var(--accent-text); }
+  .seg-label { font-size: 12px; color: var(--hint); text-transform: uppercase; letter-spacing: .04em; margin: 22px 4px -10px; }
+  .iconbtn {
+    border: 0; background: var(--card); color: var(--text); width: 34px; height: 34px; border-radius: 50%;
+    font-size: 17px; display: grid; place-items: center; cursor: pointer; flex: none;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg2);
+    color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 16px 14px 110px; }
+  .hidden { display: none !important; }
+
+  /* ---------- home ---------- */
+  .hero { text-align: center; padding: 18px 6px 8px; }
+  .hero .emoji { font-size: 44px; }
+  .hero h1 { font-size: 22px; margin: 6px 0 4px; }
+  .hero p { color: var(--hint); margin: 0; font-size: 14px; }
+  .modes { display: grid; gap: 10px; margin-top: 20px; }
+  .mode {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--card); border: 0; border-radius: var(--radius);
+    padding: 16px; text-align: left; color: var(--text); font: inherit; cursor: pointer;
+    transition: transform .08s;
+  }
+  .mode:active { transform: scale(.98); }
+  .mode .ico { font-size: 26px; width: 36px; text-align: center; }
+  .mode b { display: block; font-size: 16px; }
+  .mode small { color: var(--hint); font-size: 13px; }
+  .mode .arrow { margin-left: auto; color: var(--hint); font-size: 20px; }
+  .best { text-align: center; color: var(--hint); font-size: 13px; margin-top: 16px; }
+
+  /* ---------- quiz ---------- */
+  .top { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--hint); }
+  .top .count { font-weight: 600; color: var(--text); }
+  .top .score { margin-left: auto; display: flex; gap: 10px; }
+  .pill { padding: 2px 9px; border-radius: 99px; font-weight: 600; font-size: 13px; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .bar { height: 6px; background: var(--card); border-radius: 99px; margin: 10px 0 14px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .25s; }
+
+  .qcard { background: var(--card); border-radius: var(--radius); padding: 16px; }
+  .qtag { font-size: 12px; color: var(--hint); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+  .qtext { font-size: 18px; font-weight: 650; line-height: 1.35; }
+
+  .opts { display: grid; gap: 9px; margin-top: 12px; }
+  .opt {
+    display: flex; gap: 11px; align-items: flex-start;
+    width: 100%; text-align: left; font: inherit; font-size: 15px; color: var(--text);
+    background: var(--card); border: 2px solid transparent; border-radius: var(--radius);
+    padding: 12px 13px; cursor: pointer; transition: background .15s, border-color .15s, transform .08s;
+  }
+  .opt:active:not(:disabled) { transform: scale(.985); }
+  .opt .l {
+    flex: none; width: 26px; height: 26px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 13px; font-weight: 700;
+    background: var(--bg2); color: var(--hint);
+  }
+  .opt:disabled { cursor: default; }
+  .opt.correct { border-color: var(--ok); background: var(--ok-bg); }
+  .opt.correct .l { background: var(--ok); color: #fff; }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .opt.wrong .l { background: var(--bad); color: #fff; }
+  .opt.dim { opacity: .5; }
+
+  .verdict { margin-top: 12px; border-radius: var(--radius); padding: 12px 14px; font-weight: 650; }
+  .verdict.ok { background: var(--ok-bg); color: var(--ok); }
+  .verdict.bad { background: var(--bad-bg); color: var(--bad); }
+  .example { margin-top: 10px; background: var(--card); border-radius: var(--radius); padding: 12px 14px; font-size: 14px; }
+  .example span { color: var(--hint); display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 3px; }
+
+  .bottom {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bg2) 70%, transparent);
+  }
+  .btn {
+    display: block; width: 100%; max-width: 612px; margin: 0 auto;
+    border: 0; border-radius: var(--radius); padding: 15px;
+    background: var(--accent); color: var(--accent-text);
+    font: inherit; font-weight: 650; font-size: 16px; cursor: pointer;
+  }
+  .btn.ghost { background: var(--card); color: var(--text); }
+  .btn + .btn { margin-top: 9px; }
+
+  /* ---------- result ---------- */
+  .result { text-align: center; padding-top: 24px; }
+  .ring { width: 150px; height: 150px; margin: 0 auto 10px; position: relative; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .pct { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; font-weight: 750; }
+  .result h2 { margin: 6px 0 4px; font-size: 22px; }
+  .result p { margin: 0; color: var(--hint); }
+  .stats { display: flex; justify-content: center; gap: 10px; margin: 16px 0 22px; }
+  .stats .pill { font-size: 15px; padding: 6px 14px; }
+  .result .btns { max-width: 420px; margin: 0 auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HOME -->
+  <section id="home">
+    <div class="hero">
+      <div class="emoji">📘</div>
+      <h1>Theoretical Grammar</h1>
+      <p>Обери правильну відповідь із чотирьох. Питання йдуть у випадковому порядку.</p>
+    </div>
+    <div class="modes">
+      <button class="mode" data-mode="all">
+        <div class="ico">🎯</div>
+        <div><b>Усе разом</b><small>69 питань + 20 термінів</small></div>
+        <div class="arrow">›</div>
+      </button>
+      <button class="mode" data-mode="questions">
+        <div class="ico">📝</div>
+        <div><b>Екзаменаційні питання</b><small>69 питань</small></div>
+        <div class="arrow">›</div>
+      </button>
+      <button class="mode" data-mode="terms">
+        <div class="ico">🔑</div>
+        <div><b>Ключові терміни</b><small>20 термінів</small></div>
+        <div class="arrow">›</div>
+      </button>
+    </div>
+    <div class="seg-label">Тема</div>
+    <div class="seg" id="themeSeg">
+      <button data-theme="light">☀️ Світла</button>
+      <button data-theme="dark">🌙 Темна</button>
+      <button data-theme="auto">📱 Авто</button>
+    </div>
+    <div class="best" id="best"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="hidden">
+    <div class="top">
+      <span class="count" id="count">1 / 89</span>
+      <span class="score">
+        <span class="pill ok" id="okCount">✓ 0</span>
+        <span class="pill bad" id="badCount">✗ 0</span>
+      </span>
+      <button class="iconbtn" id="themeQuick" title="Змінити тему">🌙</button>
+    </div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="qcard">
+      <div class="qtag" id="qtag"></div>
+      <div class="qtext" id="qtext"></div>
+    </div>
+    <div class="opts" id="opts"></div>
+    <div id="feedback"></div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="hidden">
+    <div class="result">
+      <div class="ring">
+        <svg width="150" height="150" viewBox="0 0 150 150">
+          <circle cx="75" cy="75" r="64" fill="none" stroke="var(--card)" stroke-width="12"/>
+          <circle id="ringArc" cx="75" cy="75" r="64" fill="none" stroke="var(--ok)" stroke-width="12"
+                  stroke-linecap="round" stroke-dasharray="402.1" stroke-dashoffset="402.1"
+                  style="transition: stroke-dashoffset .8s ease"/>
+        </svg>
+        <div class="pct" id="pct">0%</div>
+      </div>
+      <h2 id="resTitle"></h2>
+      <p id="resSub"></p>
+      <div class="stats">
+        <span class="pill ok" id="resOk"></span>
+        <span class="pill bad" id="resBad"></span>
+      </div>
+      <div class="btns">
+        <button class="btn" id="retryWrong">🔁 Повторити помилки</button>
+        <button class="btn ghost" id="again">Пройти ще раз</button>
+        <button class="btn ghost" id="toHome">На головну</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="bottom hidden" id="bottom">
+  <button class="btn" id="nextBtn">Далі →</button>
+</div>
+
+<script>
+const DATA = {"questions": [{"id": "q1", "n": 1, "q": "Language as system and structure.", "a": "Language is a system that people use to communicate. It has different parts: sounds, morphemes, words and sentences. These parts are connected and work together.", "ex": "The word cats contains the root cat and the plural ending -s. These words form a sentence: Cats sleep."}, {"id": "q2", "n": 2, "q": "Subsystems of language structure and their reference to linguistic disciplines.", "a": "Language has different levels. Phonetics studies sounds, morphology studies word forms, lexicology studies words and their meanings, and syntax studies phrases and sentences. Each branch studies one part of language.", "ex": "Phonetics studies the sound /b/; morphology studies books; syntax studies a sentence such as She reads."}, {"id": "q3", "n": 3, "q": "Units of language as the object matter of linguistic disciplines.", "a": "Every language level has its own units. Phonemes are studied by phonetics, morphemes by morphology, words by lexicology, and phrases and sentences by syntax. These units help us build larger parts of language.", "ex": "The sound /k/ is a phoneme, -s is a morpheme, book is a word, a good book is a phrase, and I read a book is a sentence."}, {"id": "q4", "n": 4, "q": "Hierarchy of language units.", "a": "Language units go from small to large. Sounds form morphemes, morphemes form words, words form phrases, and phrases form sentences. Sentences form texts.", "ex": "In the sentence The little girl reads a book, sounds form words, words form phrases, and the phrases form a sentence."}, {"id": "q5", "n": 5, "q": "Definition of grammar. The etymology of the word “grammar”. The subject matter of grammar.", "a": "Grammar studies how words change and how they are joined into phrases and sentences. The word “grammar” comes from Greek and is connected with writing and letters. Grammar studies word forms, grammatical meanings and sentence structure.", "ex": "In She works every day, grammar explains the form works and the way the words are arranged."}, {"id": "q6", "n": 6, "q": "Kinds of grammatical studies according to their purpose.", "a": "Practical grammar teaches us how to use grammar correctly. Theoretical grammar explains how grammar works. Descriptive grammar describes a language at one time, while historical grammar studies how it changes.", "ex": "Practical grammar teaches us to say She goes, not She go. Theoretical grammar explains why the verb takes -s."}, {"id": "q7", "n": 7, "q": "Typological grammar. Synthetic and analytic languages.", "a": "Typological grammar compares languages. Synthetic languages use word endings and changes to show grammatical meaning. Analytic languages use word order and separate words, such as auxiliary verbs. English is mainly analytic, while Ukrainian is more synthetic.", "ex": "Ukrainian uses endings in дівчина – дівчини. English often uses word order and helper words: The girl sees the boy."}, {"id": "q8", "n": 8, "q": "Grammar in relation to other levels of linguistic structure.", "a": "Grammar is connected with other parts of language. It works with words, sounds and meanings. It also helps us join words into phrases and sentences.", "ex": "The word dogs has a grammatical plural ending, while its meaning is connected with the real-world idea of dogs."}, {"id": "q9", "n": 9, "q": "Morphology and syntax as the main subdivisions of grammar.", "a": "Grammar has two main parts. Morphology studies word forms and their changes. Syntax studies how words are joined into phrases and sentences.", "ex": "Morphology studies the forms play, plays and played. Syntax studies how they work in sentences: They play football."}, {"id": "q10", "n": 10, "q": "Segmental and supra-segmental units of the language.", "a": "Segmental units are separate parts of language, such as sounds and words. Supra-segmental features include stress, rhythm and intonation. They help us understand spoken language.", "ex": "In the word 'record', stress can change its use as a noun or a verb. Intonation can also show whether a sentence is a question."}, {"id": "q11", "n": 11, "q": "Morphological system of the language. Types of morphemes.", "a": "Morphology studies the structure of words. A morpheme is the smallest part of a word that has meaning. Morphemes can be roots, prefixes or suffixes. Some change the meaning of a word; others show grammar, such as number or tense.", "ex": "In unhappy, un- is a prefix and happy is the root. In books, -s is a grammatical ending."}, {"id": "q12", "n": 12, "q": "Morphological categories.", "a": "A morphological category is a group of forms with a similar grammatical meaning. For example, singular and plural show number. Other examples are tense, case, aspect, voice and mood.", "ex": "Book – books shows number; work – worked shows tense; write – is written shows voice."}, {"id": "q13", "n": 13, "q": "Words. Grammatical meaning and grammatical forms of the word.", "a": "A word has lexical and grammatical meaning. Lexical meaning tells us what the word names. Grammatical meaning shows things like number or tense. For example, book and books are two grammatical forms.", "ex": "In books, the lexical meaning is a kind of object, while -s adds the grammatical meaning of plural."}, {"id": "q14", "n": 14, "q": "Parts of speech. The problem of classification.", "a": "Parts of speech are groups of words with similar meanings, forms and functions. The main groups include nouns, verbs, adjectives, adverbs, pronouns, prepositions and conjunctions. Some words are difficult to classify because they can have features of different groups.", "ex": "In The young teacher speaks clearly, teacher is a noun, young is an adjective, speaks is a verb, and clearly is an adverb."}, {"id": "q15", "n": 15, "q": "Criteria for determining the part of speech.", "a": "There are three main criteria. Meaning tells us what a word means. Form shows how the word changes. Function shows how the word is used in a sentence. We need all three to identify a part of speech.", "ex": "In She quickly opened the door, quickly is an adverb because of its meaning, form and function in the sentence."}, {"id": "q16", "n": 16, "q": "The notional and functional parts of speech.", "a": "Notional words have their own meaning. They include nouns, verbs, adjectives and adverbs. Functional words connect other words or show relationships. They include prepositions, conjunctions, particles and articles.", "ex": "In The small child sat on the chair, child, sat and small are notional words; the and on are functional words."}, {"id": "q17", "n": 17, "q": "General characteristics of the Noun as a part of Speech.", "a": "A noun names a person, place, thing or idea. Its main categories in English are number and case. Nouns can be subjects or objects, and they can be used with articles and adjectives.", "ex": "In The student opened the book, student and book are nouns. They name people and things and function as sentence parts."}, {"id": "q18", "n": 18, "q": "Five criteria for testing the Noun as a part of speech.", "a": "A noun names a thing or idea. It can have singular and plural forms and sometimes a possessive form. Nouns can have endings such as -ness and -ment. They can be used with articles and adjectives. Their common sentence functions are subject and object.", "ex": "In The teacher's new books are interesting, teacher's and books are nouns; they show possessive case and plural number."}, {"id": "q19", "n": 19, "q": "Semantic classification of Nouns.", "a": "Nouns can be proper or common. Common nouns can be countable or uncountable, concrete or abstract. For example, book is countable, water is uncountable, and love is abstract.", "ex": "London is a proper noun; city is a common noun; apple is countable; water is uncountable; happiness is abstract."}, {"id": "q20", "n": 20, "q": "Noun: The Category of Number.", "a": "Number shows if we mean one or more than one. English nouns have singular and plural forms: book – books. Some plurals are irregular, for example, man – men. Some nouns are usually singular, like information, or plural, like scissors.", "ex": "One child – two children; one car – three cars. Information normally has no plural form."}, {"id": "q21", "n": 21, "q": "Noun: The Category of Case.", "a": "Case shows the relation of a noun to other words. English mainly has the common case and the genitive case. The genitive often shows possession and is usually formed with -'s, as in Mary's book.", "ex": "This is Anna's bag. The ending -'s shows the genitive case and possession."}, {"id": "q22", "n": 22, "q": "Noun: The Category of Gender.", "a": "English nouns usually do not change their form for gender. Gender is mostly shown by meaning and pronouns: he, she and it. Some nouns can refer to both men and women, for example, teacher.", "ex": "My brother is kind. My sister is kind. The nouns brother and sister show gender by meaning, while he and she show it through pronouns."}, {"id": "q23", "n": 23, "q": "Noun: Article Determination.", "a": "Articles show if we mean a particular thing or any thing. The is used for something specific. A/an is used with a singular countable noun when it is not specific or is mentioned for the first time. Sometimes we use no article.", "ex": "I saw a dog. The dog was friendly. The first mention uses a; the second mention uses the. I like music has no article."}, {"id": "q24", "n": 24, "q": "General characteristics of the Adjective as a part of speech.", "a": "An adjective describes a person or thing. It answers the question “What kind?”. It can come before a noun, as in a nice day, or after a linking verb, as in The day is nice.", "ex": "a beautiful garden; The garden is beautiful. Beautiful describes the noun garden."}, {"id": "q25", "n": 25, "q": "Five criteria for testing the Adjective as a part of speech.", "a": "An adjective names a quality. It usually does not change for number, case or gender. Some adjectives have degrees of comparison. They can have prefixes and suffixes, such as un- and -ful. They usually work as an attribute or a predicative.", "ex": "In a careful driver, careful describes a noun; in She is careful, it comes after the linking verb is."}, {"id": "q26", "n": 26, "q": "Grammatical categories of the Adjective.", "a": "The main category of adjectives is comparison. There are three degrees: positive, comparative and superlative. For example: small, smaller, the smallest. We can also use more and most.", "ex": "tall – taller – the tallest; interesting – more interesting – the most interesting."}, {"id": "q27", "n": 27, "q": "Substantivation of Adjectives.", "a": "Substantivation happens when an adjective is used like a noun. For example, the rich means rich people. Some adjectives become nouns fully, while others keep some adjective features.", "ex": "The poor need support. Here, the adjective poor is used as a noun and means poor people."}, {"id": "q28", "n": 28, "q": "General characteristics of the Verb as a part of speech.", "a": "A verb shows an action, process or state. It is usually the main part of the predicate. Verbs have categories such as tense, aspect, voice and mood.", "ex": "Birds fly. The verb fly expresses an action. In She is tired, is helps express a state."}, {"id": "q29", "n": 29, "q": "Five criteria for testing the verb as a part of speech.", "a": "A verb expresses an action or state. It has forms for tense, aspect, voice and mood. Verbs can have endings such as -ize. They combine with subjects and other sentence parts. Their main function is the predicate.", "ex": "In She carefully opened the door, opened is a verb because it expresses an action and functions as the predicate."}, {"id": "q30", "n": 30, "q": "Lexico-grammatical classifications of the Verb as a part of speech.", "a": "Verbs can be divided into different groups. Transitive verbs take an object, as in read a book; intransitive verbs do not, as in sleep. Some verbs show an action with a clear end, while others do not. Verbs can also be main verbs, auxiliary verbs or link verbs.", "ex": "She reads a book (transitive); The baby sleeps (intransitive); She is happy (link verb); She has finished (auxiliary verb)."}, {"id": "q31", "n": 31, "q": "The Verb: the category of person and number.", "a": "Person shows who does the action: I, you or another person. Number shows if the subject is singular or plural. In English, the clearest example is -s in he works. The verb to be has forms such as am, is and are.", "ex": "I am ready; he is ready; they are ready. The verb to be changes according to person and number."}, {"id": "q32", "n": 32, "q": "The Verb: the category of tense.", "a": "Tense shows when an action happens. English has present, past and future time. For example: I work, I worked, I will work.", "ex": "I study English now; I studied English yesterday; I will study English tomorrow."}, {"id": "q33", "n": 33, "q": "The Verb: the category of aspect.", "a": "Aspect shows how we see an action in time. The common aspect presents an action as a fact or whole. The continuous aspect shows an action in progress: She reads every day, but She is reading now.", "ex": "She reads every evening (regular or repeated action). She is reading now (action in progress)."}, {"id": "q34", "n": 34, "q": "The Verb: the category of voice.", "a": "Voice shows the relation between the action and the subject. In the active voice, the subject does the action: The teacher explained the rule. In the passive voice, the subject receives the action: The rule was explained.", "ex": "Active: The boy broke the window. Passive: The window was broken by the boy."}, {"id": "q35", "n": 35, "q": "The Verb: the category of mood: Imperative and Indicative.", "a": "Mood shows how the speaker presents an action. The Indicative Mood is used for real facts and questions. The Imperative Mood is used for commands, requests and advice, for example, Open the door.", "ex": "Indicative: She lives in Lviv. Imperative: Please, close the window."}, {"id": "q36", "n": 36, "q": "The Verb: the category of mood: Subjunctive.", "a": "The Subjunctive Mood is used for wishes and unreal or imagined situations. For example: If I were you, I would go. It can also be used after I wish, as in I wish I knew.", "ex": "If I were you, I would talk to the teacher. I wish I knew the answer."}, {"id": "q37", "n": 37, "q": "Non-finite forms of the verb: Infinitive.", "a": "The infinitive is a verb form, often with to: to read, to write. It does not show person or number. It can be used as a subject, object or part of the predicate.", "ex": "To learn a language takes time. I want to learn English. The infinitive is to learn."}, {"id": "q38", "n": 38, "q": "Non-finite forms of the verb: Gerund.", "a": "The gerund is a verb form ending in -ing. It names an action but can work like a noun. For example, in Swimming is useful, swimming is the subject.", "ex": "Reading is useful. I enjoy reading. In both examples, reading is a gerund."}, {"id": "q39", "n": 39, "q": "Non-finite forms of the verb: Participle.", "a": "A participle is a non-finite verb form. Participle I usually ends in -ing, and Participle II is often formed with -ed or has an irregular form. Participles can describe nouns or be used in verb forms.", "ex": "The crying baby needs its mother (Participle I). The broken glass was on the floor (Participle II)."}, {"id": "q40", "n": 40, "q": "Syntax as a subdivision of grammar. The basic notions of syntax.", "a": "Syntax is the part of grammar that studies how words are joined into phrases and sentences. Its main notions are the word-group, the sentence, the clause and syntactic relations.", "ex": "In The children are playing outside, syntax studies how the words form a sentence and how they are connected."}, {"id": "q41", "n": 41, "q": "Main syntactic theories.", "a": "There are different ways to study sentence structure. Traditional grammar studies sentence parts, such as the subject and predicate. Structural grammar studies patterns and relations between words. Transformational grammar studies how sentence structures can change.", "ex": "Traditional grammar analyses The child laughed into subject and predicate. Structural grammar studies its pattern; transformational grammar can change it into Did the child laugh?"}, {"id": "q42", "n": 42, "q": "The system of syntactic units.", "a": "The main syntactic units are the word-group, the clause and the sentence. Words join to form word-groups, and word-groups form clauses and sentences. Each larger unit has a more complete meaning.", "ex": "In a very nice day, the words form a word-group. In The day is nice, they form a clause and a sentence."}, {"id": "q43", "n": 43, "q": "Types of syntactic relations between the components of a sentence.", "a": "Words in a sentence are connected in different ways. Coordination connects equal elements, for example, tea and coffee. Subordination connects an important element with a dependent one, as in a beautiful flower. Predication connects the subject and predicate.", "ex": "Coordination: tea and coffee. Subordination: a cup of tea. Predication: The child sleeps."}, {"id": "q44", "n": 44, "q": "Syntactic structures.", "a": "A syntactic structure is the way words are arranged and connected. A sentence can have a simple or a more complex structure. The order and relation of words help show the meaning.", "ex": "The sentence The girl opened the window has a subject, a predicate and an object. Changing the word order can change the focus."}, {"id": "q45", "n": 45, "q": "The Word-Group. Types of Word-Groups.", "a": "A word-group is two or more words connected by meaning and grammar. It does not express a complete thought. Word-groups can be based on different parts of speech, for example, a nice day or speak clearly.", "ex": "a red car, very quickly, read a book. Each group has two or more connected words but is not a complete sentence."}, {"id": "q46", "n": 46, "q": "The sentence. Approaches to the definition.", "a": "A sentence is a unit of language that expresses a complete thought. It has a grammatical structure and is used to communicate. It can be studied by its form, meaning and function.", "ex": "The sentence It is cold. expresses a complete thought and has a grammatical structure."}, {"id": "q47", "n": 47, "q": "Types of sentences. The problem of classification.", "a": "Sentences can be classified by purpose: statements, questions, commands and exclamations. They can also be simple or composite, and complete or incomplete. Different classifications focus on different features.", "ex": "Statement: She is at home. Question: Is she at home? Command: Come here! Exclamation: What a nice day!"}, {"id": "q48", "n": 48, "q": "Predicativity and modality as sentence-forming categories.", "a": "Predicativity connects what a sentence says with reality. It is shown through grammatical forms such as tense and mood. Modality shows the speaker's attitude, for example, certainty, possibility or necessity.", "ex": "She works every day connects the action with the present. She may be at home shows the speaker's possibility or uncertainty."}, {"id": "q49", "n": 49, "q": "The Sentence versus the Utterance.", "a": "A sentence is a grammatical unit. An utterance is something a person actually says in a real situation. One sentence can have different meanings depending on the situation and the speaker's intention.", "ex": "The sentence It's cold is a grammatical pattern. As an utterance, it could be a simple comment or a request to close the window."}, {"id": "q50", "n": 50, "q": "Pragmatics as the sub-field of Linguistics. Theory of Speech Acts.", "a": "Pragmatics studies how people use language in real situations. Speech Act Theory explains that when we speak, we do things: we can ask, promise, thank, order or apologise. The meaning depends on the speaker and the situation.", "ex": "Could you open the window? Grammatically it is a question, but pragmatically it is a polite request."}, {"id": "q51", "n": 51, "q": "Parts of the sentence: traditional and modern classifications.", "a": "Traditionally, sentence parts are divided into principal and secondary parts. The subject and predicate are principal parts. The object, attribute and adverbial modifier are secondary parts. Modern grammar also studies the role of each part in the whole sentence.", "ex": "In The young boy quickly ran home, boy is the subject, ran is the predicate, young is the attribute, and home gives adverbial information."}, {"id": "q52", "n": 52, "q": "The principal parts of the sentence.", "a": "The two principal parts are the subject and the predicate. The subject tells us who or what the sentence is about. The predicate tells us something about the subject.", "ex": "In My sister sings, my sister is the subject and sings is the predicate."}, {"id": "q53", "n": 53, "q": "Comment on the correlation of terms: predicate – predication – predicativity.", "a": "The predicate is a main part of the sentence. Predication is the connection between the subject and the predicate. Predicativity is the grammatical feature that connects the sentence with reality, for example through tense and mood.", "ex": "In The baby is sleeping, is sleeping is the predicate; the connection between the baby and is sleeping is predication; tense makes the sentence connected with reality."}, {"id": "q54", "n": 54, "q": "Structures of secondary predication: Complex Object.", "a": "The Complex Object has a noun or pronoun and an infinitive or participle. It is used after verbs such as want, expect, see and hear. Example: I want him to come.", "ex": "I saw him cross the street. The pronoun him and the infinitive cross form a Complex Object."}, {"id": "q55", "n": 55, "q": "Structures of secondary predication: Complex Subject.", "a": "The Complex Subject has a subject and an infinitive. It is often used with phrases like is said, is believed and is expected. Example: He is believed to be honest.", "ex": "She is known to speak French. The subject she is connected with the infinitive to speak in the Complex Subject construction."}, {"id": "q56", "n": 56, "q": "Structures of secondary predication: Participle Constructions.", "a": "A participle construction has a noun or pronoun and a participle. It gives extra information about an action or situation. Example: The weather being fine, we went for a walk.", "ex": "The weather being warm, we went for a walk. The participle construction gives extra information about the situation."}, {"id": "q57", "n": 57, "q": "The subject and means of its expression.", "a": "The subject tells us who or what the sentence is about. It is often a noun or pronoun, but it can also be an infinitive, gerund or word-group. In English, it usually comes before the predicate.", "ex": "In They study English, they is the subject. In To travel is exciting, the infinitive phrase is the subject."}, {"id": "q58", "n": 58, "q": "The predicate and its types.", "a": "The predicate tells us something about the subject. A verbal predicate expresses an action, as in She sings. A nominal predicate describes the subject, as in She is happy. Predicates can be simple or compound.", "ex": "Verbal predicate: She laughed. Nominal predicate: She is happy. Compound verbal predicate: She can swim."}, {"id": "q59", "n": 59, "q": "The Object as a secondary part of the sentence.", "a": "The object gives more information about an action. It often answers whom? or what? A direct object is affected by the action, as in read a book. An indirect object shows who receives something, as in gave him a present.", "ex": "In He bought a new phone, a new phone is the direct object. In She gave me a book, me is the indirect object."}, {"id": "q60", "n": 60, "q": "The Attribute as a secondary part of the sentence.", "a": "An attribute describes or identifies a noun. It answers questions such as what kind? which? or whose? It can be an adjective, noun, pronoun or participle. Example: a beautiful house.", "ex": "In a red dress, red is an attribute. In my friend's house, my friend's is also an attribute."}, {"id": "q61", "n": 61, "q": "The Adverbial Modifier as a secondary part of the sentence.", "a": "An adverbial modifier gives information about an action, such as where, when, how or why it happens. It can be an adverb or a phrase. Example: She arrived yesterday.", "ex": "She spoke quietly (how?). We met yesterday (when?). He stayed home because of the rain (why?)."}, {"id": "q62", "n": 62, "q": "A Simple Sentence", "a": "A simple sentence has one main subject-predicate centre. It can have only the main parts or also extra details. Birds sing is short; Birds sing in the garden is extended.", "ex": "Birds sing is a simple sentence. Birds sing in the garden every morning is also simple, but it has more details."}, {"id": "q63", "n": 63, "q": "Classification of composite sentences.", "a": "A composite sentence has two or more clauses. A compound sentence joins clauses of equal importance. A complex sentence has a main clause and a dependent clause.", "ex": "I was tired, but I finished my work is a compound sentence. I stayed home because I was tired is a complex sentence."}, {"id": "q64", "n": 64, "q": "The compound sentence. Structural and semantic types.", "a": "A compound sentence has two or more independent clauses. They can be joined with and, but or or, or without a conjunction. They can show addition, contrast, choice or result.", "ex": "I wanted to go, but it was raining. The two independent clauses are joined by but and show contrast."}, {"id": "q65", "n": 65, "q": "The complex sentence. Subject and predicate clauses.", "a": "A complex sentence has a main clause and a dependent clause. A subject clause works as the subject: What he said was interesting. A predicate clause is part of the predicate: The problem is that we have no time.", "ex": "Subject clause: What she said was true. Predicate clause: The truth is that she was right."}, {"id": "q66", "n": 66, "q": "The complex sentence. Types of attributive clauses.", "a": "An attributive clause gives information about a noun. It can give necessary information or extra information. It often begins with who, which or that.", "ex": "The book that I bought is interesting. The clause that I bought describes the noun book."}, {"id": "q67", "n": 67, "q": "The complex sentence. Relative and adverbial clauses.", "a": "A relative clause gives information about a noun and often begins with who, which or that. An adverbial clause tells us when, where, why or how something happens. Example: I stayed home because I was tired.", "ex": "Relative clause: The girl who lives next door is kind. Adverbial clause: I called you when I arrived."}, {"id": "q68", "n": 68, "q": "Transformational-Generative Syntax. Noam Chomsky and his “Syntactic Structures”.", "a": "Noam Chomsky developed Transformational-Generative Grammar. It studies the rules people use to make sentences. In his book Syntactic Structures (1957), he explained how one sentence form can be changed into another, for example, a statement into a question.", "ex": "Statement: She is coming. Question: Is she coming? This shows a transformation from an affirmative sentence into an interrogative one."}, {"id": "q69", "n": 69, "q": "The key-terms of Noam Chomsky’s “Standard Theory”.", "a": "The Standard Theory is connected with Chomsky's book Aspects of the Theory of Syntax (1965). Important terms are deep structure, surface structure, transformations, competence and performance. Deep structure is the basic organization of a sentence; surface structure is the form we say or write. Competence is knowledge of a language, and performance is its actual use.", "ex": "Deep structure expresses the basic meaning; surface structure is the sentence form. The active sentence The boy opened the door can be transformed into The door was opened by the boy."}], "terms": [{"id": "t1", "n": 1, "term": "Grammar", "a": "The study of how words change and form sentences."}, {"id": "t2", "n": 2, "term": "Morphology", "a": "The part of grammar that studies word forms and word structure."}, {"id": "t3", "n": 3, "term": "Syntax", "a": "The part of grammar that studies phrases and sentences."}, {"id": "t4", "n": 4, "term": "Morpheme", "a": "The smallest part of a word that has meaning."}, {"id": "t5", "n": 5, "term": "Word", "a": "A language unit that has meaning."}, {"id": "t6", "n": 6, "term": "Part of speech", "a": "A group of words with similar meaning, forms and use."}, {"id": "t7", "n": 7, "term": "Grammatical category", "a": "A group of forms that show one grammatical meaning, such as number or tense."}, {"id": "t8", "n": 8, "term": "Predicativity", "a": "A feature that connects the sentence with reality."}, {"id": "t9", "n": 9, "term": "Predication", "a": "The connection between the subject and the predicate."}, {"id": "t10", "n": 10, "term": "Secondary predication", "a": "An extra subject-action relation inside a sentence."}, {"id": "t11", "n": 11, "term": "Predicative", "a": "The part of a nominal predicate that describes the subject."}, {"id": "t12", "n": 12, "term": "Predicate", "a": "The part of a sentence that tells us something about the subject."}, {"id": "t13", "n": 13, "term": "Infinitive", "a": "A verb form such as to read or to write."}, {"id": "t14", "n": 14, "term": "Gerund", "a": "An -ing verb form that can work like a noun."}, {"id": "t15", "n": 15, "term": "Participle", "a": "A non-finite verb form that can describe a noun or help form a verb tense."}, {"id": "t16", "n": 16, "term": "Sentence", "a": "A language unit that expresses a complete thought."}, {"id": "t17", "n": 17, "term": "Phrase", "a": "Two or more words that work together but do not express a complete thought."}, {"id": "t18", "n": 18, "term": "Syntactic structure", "a": "The way words are arranged and connected in a sentence."}, {"id": "t19", "n": 19, "term": "Deep / Surface Structure", "a": "Deep structure is the basic organization of a sentence; surface structure is its final form."}, {"id": "t20", "n": 20, "term": "Utterance", "a": "Something a person says in a real communication situation."}]};
+
+// ---------- Telegram ----------
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  try { tg.setHeaderColor("secondary_bg_color"); tg.setBackgroundColor("secondary_bg_color"); } catch (e) {}
+}
+function haptic(type) {
+  try {
+    if (!tg || !tg.HapticFeedback) return;
+    if (type === "ok") tg.HapticFeedback.notificationOccurred("success");
+    else if (type === "bad") tg.HapticFeedback.notificationOccurred("error");
+    else tg.HapticFeedback.impactOccurred("light");
+  } catch (e) {}
+}
+function store(key, val) {
+  try {
+    if (val === undefined) return localStorage.getItem(key);
+    localStorage.setItem(key, val);
+  } catch (e) { return null; }
+}
+
+// ---------- theme ----------
+function systemDark() {
+  if (tg && tg.colorScheme) return tg.colorScheme === "dark";
+  return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
+}
+function currentDark() {
+  const t = document.documentElement.dataset.theme;
+  return t ? t === "dark" : systemDark();
+}
+function applyTheme(choice) {
+  const root = document.documentElement;
+  if (choice === "light" || choice === "dark") root.dataset.theme = choice;
+  else delete root.dataset.theme;
+  store("theme", choice);
+  document.querySelectorAll("#themeSeg button").forEach(b => b.classList.toggle("on", b.dataset.theme === choice));
+  const quick = document.getElementById("themeQuick");
+  if (quick) quick.textContent = currentDark() ? "☀️" : "🌙";
+  try {
+    if (tg) {
+      if (choice === "auto") { tg.setHeaderColor("secondary_bg_color"); tg.setBackgroundColor("secondary_bg_color"); }
+      else {
+        const c = choice === "dark" ? "#0f1114" : "#f2f3f5";
+        tg.setHeaderColor(c); tg.setBackgroundColor(c);
+        if (tg.setBottomBarColor) tg.setBottomBarColor(c);
+      }
+    }
+  } catch (e) {}
+}
+applyTheme(store("theme") || "auto");
+if (tg && tg.onEvent) tg.onEvent("themeChanged", () => { if ((store("theme") || "auto") === "auto") applyTheme("auto"); });
+
+// ---------- items ----------
+// Кожен елемент: питання, правильна відповідь, пул "схожих" неправильних відповідей.
+const QUESTIONS = DATA.questions.map((q, i) => ({
+  id: q.id, kind: "q", tag: "Питання №" + q.n, prompt: q.q, answer: q.a, example: q.ex, idx: i,
+}));
+const TERMS = DATA.terms.map((t, i) => ({
+  id: t.id, kind: "t", tag: "Термін №" + t.n, prompt: "What is “" + t.term + "”?", answer: t.a, example: "", idx: i,
+}));
+const BY_ID = Object.fromEntries([...QUESTIONS, ...TERMS].map(x => [x.id, x]));
+
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// 3 неправильні відповіді: беремо відповіді з сусідніх (схожих за темою) питань,
+// щоб варіанти не вгадувались занадто легко.
+function distractors(item) {
+  const list = item.kind === "q" ? QUESTIONS : TERMS;
+  const radius = item.kind === "q" ? 6 : 20;
+  let pool = list.filter(x => x.idx !== item.idx && Math.abs(x.idx - item.idx) <= radius && x.answer !== item.answer);
+  let picked = shuffle(pool).slice(0, 3);
+  if (picked.length < 3) {
+    const rest = shuffle(list.filter(x => x.idx !== item.idx && !picked.includes(x)));
+    picked = picked.concat(rest.slice(0, 3 - picked.length));
+  }
+  return picked.map(x => x.answer);
+}
+
+// ---------- state ----------
+let deck = [], pos = 0, ok = 0, bad = 0, wrongIds = [], mode = "all", answered = false;
+
+const $ = id => document.getElementById(id);
+function show(id) {
+  ["home", "quiz", "result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+  $("bottom").classList.toggle("hidden", id !== "quiz" || !answered);
+  window.scrollTo(0, 0);
+  if (tg && tg.BackButton) { id === "home" ? tg.BackButton.hide() : tg.BackButton.show(); }
+}
+
+function start(m, ids) {
+  mode = m;
+  let items;
+  if (ids) items = ids.map(id => BY_ID[id]);
+  else if (m === "questions") items = QUESTIONS;
+  else if (m === "terms") items = TERMS;
+  else items = [...QUESTIONS, ...TERMS];
+  deck = shuffle(items);
+  pos = 0; ok = 0; bad = 0; wrongIds = [];
+  haptic();
+  render();
+  show("quiz");
+}
+
+function render() {
+  answered = false;
+  const item = deck[pos];
+  $("count").textContent = (pos + 1) + " / " + deck.length;
+  $("okCount").textContent = "✓ " + ok;
+  $("badCount").textContent = "✗ " + bad;
+  $("barFill").style.width = (pos / deck.length * 100) + "%";
+  $("qtag").textContent = item.tag;
+  $("qtext").textContent = item.prompt;
+  $("feedback").innerHTML = "";
+  $("bottom").classList.add("hidden");
+
+  const options = shuffle([{ text: item.answer, right: true }, ...distractors(item).map(t => ({ text: t, right: false }))]);
+  const box = $("opts");
+  box.innerHTML = "";
+  options.forEach((o, i) => {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.dataset.right = o.right ? "1" : "0";
+    b.innerHTML = '<span class="l">' + "ABCD"[i] + "</span><span></span>";
+    b.lastChild.textContent = o.text;
+    b.onclick = () => choose(b, item);
+    box.appendChild(b);
+  });
+  window.scrollTo(0, 0);
+}
+
+function choose(btn, item) {
+  if (answered) return;
+  answered = true;
+  const right = btn.dataset.right === "1";
+  document.querySelectorAll(".opt").forEach(b => {
+    b.disabled = true;
+    if (b.dataset.right === "1") b.classList.add("correct");
+    else if (b === btn) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  if (right) { ok++; haptic("ok"); } else { bad++; wrongIds.push(item.id); haptic("bad"); }
+  $("okCount").textContent = "✓ " + ok;
+  $("badCount").textContent = "✗ " + bad;
+
+  let html = right
+    ? '<div class="verdict ok">✅ Правильно!</div>'
+    : '<div class="verdict bad">❌ Неправильно — правильна відповідь виділена зеленим</div>';
+  $("feedback").innerHTML = html;
+  if (item.example) {
+    const ex = document.createElement("div");
+    ex.className = "example";
+    ex.innerHTML = "<span>Example</span>";
+    ex.appendChild(document.createTextNode(item.example));
+    $("feedback").appendChild(ex);
+  }
+  $("nextBtn").textContent = pos + 1 < deck.length ? "Далі →" : "Показати результат";
+  $("bottom").classList.remove("hidden");
+}
+
+function next() {
+  haptic();
+  pos++;
+  if (pos < deck.length) render();
+  else finish();
+}
+
+function finish() {
+  const total = deck.length;
+  const p = Math.round(ok / total * 100);
+  $("pct").textContent = p + "%";
+  $("resOk").textContent = "✓ " + ok;
+  $("resBad").textContent = "✗ " + bad;
+  $("resTitle").textContent = p >= 90 ? "Чудово! 🔥" : p >= 70 ? "Добре! 👍" : p >= 50 ? "Непогано 🙂" : "Треба ще повторити 📚";
+  $("resSub").textContent = "Правильних відповідей: " + ok + " з " + total;
+  $("ringArc").style.stroke = p >= 70 ? "var(--ok)" : p >= 50 ? "#f5a524" : "var(--bad)";
+  $("retryWrong").classList.toggle("hidden", wrongIds.length === 0);
+  $("retryWrong").textContent = "🔁 Повторити помилки (" + wrongIds.length + ")";
+  show("result");
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $("ringArc").style.strokeDashoffset = String(402.1 * (1 - ok / total));
+  }));
+  if (mode !== "retry") {
+    const key = "best_" + mode;
+    const prev = parseInt(store(key) || "0", 10);
+    if (p > prev) store(key, String(p));
+  }
+  haptic(p >= 70 ? "ok" : "bad");
+}
+
+function showBest() {
+  const parts = [];
+  const names = { all: "усе", questions: "питання", terms: "терміни" };
+  for (const m of ["all", "questions", "terms"]) {
+    const v = store("best_" + m);
+    if (v) parts.push(names[m] + " — " + v + "%");
+  }
+  $("best").textContent = parts.length ? "🏆 Найкращий результат: " + parts.join(", ") : "";
+}
+
+// ---------- events ----------
+document.querySelectorAll(".mode").forEach(b => b.onclick = () => start(b.dataset.mode));
+$("nextBtn").onclick = next;
+$("again").onclick = () => start(mode === "retry" ? "all" : mode);
+$("retryWrong").onclick = () => { const ids = wrongIds.slice(); start("retry", ids); mode = "retry"; };
+$("toHome").onclick = () => { showBest(); show("home"); };
+if (tg && tg.BackButton) tg.BackButton.onClick(() => {
+  if (!$("quiz").classList.contains("hidden") && pos > 0) {
+    tg.showConfirm("Вийти з тесту? Прогрес цієї спроби буде втрачено.", yes => { if (yes) { showBest(); show("home"); } });
+  } else { showBest(); show("home"); }
+});
+document.querySelectorAll("#themeSeg button").forEach(b => b.onclick = () => { haptic(); applyTheme(b.dataset.theme); });
+$("themeQuick").onclick = () => { haptic(); applyTheme(currentDark() ? "light" : "dark"); };
+showBest();
+show("home");
+</script>
+</body>
+</html>
