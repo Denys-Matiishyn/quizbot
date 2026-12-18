@@ -114,6 +114,9 @@
   .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
   .opt.wrong .l { background: var(--bad); color: #fff; }
   .opt.dim { opacity: .5; }
+  .opt.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+  .opt.selected .l { background: var(--accent); color: var(--accent-text); }
+  .btn:disabled { opacity: .45; cursor: default; }
 
   .verdict { margin-top: 12px; border-radius: var(--radius); padding: 12px 14px; font-weight: 650; }
   .verdict.ok { background: var(--ok-bg); color: var(--ok); }
@@ -155,7 +158,12 @@
     <div class="hero">
       <div class="emoji">📘</div>
       <h1>Theoretical Grammar</h1>
-      <p>Обери правильну відповідь із чотирьох. Питання йдуть у випадковому порядку.</p>
+      <p>Обери правильну відповідь із чотирьох і натисни «Підтвердити».</p>
+    </div>
+    <div class="seg-label">Порядок питань</div>
+    <div class="seg" id="orderSeg">
+      <button data-order="seq">📋 По порядку</button>
+      <button data-order="shuffle">🔀 Перемішати</button>
     </div>
     <div class="modes">
       <button class="mode" data-mode="all">
@@ -317,7 +325,17 @@ const EXAMPLES = DATA.questions.filter(q => q.ex).map((q, i) => ({
 }));
 QUESTIONS.forEach(x => { x.extraLabel = "Example"; x.extra = x.example; });
 TERMS.forEach(x => { x.extraLabel = ""; x.extra = ""; });
-const BY_ID = Object.fromEntries([...QUESTIONS, ...TERMS, ...EXAMPLES].map(x => [x.id, x]));
+const ALL_ITEMS = [...QUESTIONS, ...TERMS, ...EXAMPLES];
+const BY_ID = Object.fromEntries(ALL_ITEMS.map(x => [x.id, x]));
+const FILE_POS = Object.fromEntries(ALL_ITEMS.map((x, i) => [x.id, i]));
+
+// ---------- порядок питань: як у файлі або перемішано ----------
+let order = store("order") === "seq" ? "seq" : "shuffle";
+function applyOrder(o) {
+  order = o;
+  store("order", o);
+  document.querySelectorAll("#orderSeg button").forEach(b => b.classList.toggle("on", b.dataset.order === o));
+}
 
 // ---------- робота над помилками (зберігається між запусками) ----------
 // Неправильна відповідь у будь-якому режимі додає питання сюди, правильна — прибирає.
@@ -368,7 +386,7 @@ let lastIds = null, deck = [], pos = 0, ok = 0, bad = 0, wrongIds = [], mode = "
 const $ = id => document.getElementById(id);
 function show(id) {
   ["home", "quiz", "result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
-  $("bottom").classList.toggle("hidden", id !== "quiz" || !answered);
+  $("bottom").classList.toggle("hidden", id !== "quiz");
   window.scrollTo(0, 0);
   if (tg && tg.BackButton) { id === "home" ? tg.BackButton.hide() : tg.BackButton.show(); }
 }
@@ -384,7 +402,9 @@ function start(m, ids) {
   if (!items.length) { refreshHome(); show("home"); return; }
   mode = m;
   lastIds = ids || null;
-  deck = shuffle(items);
+  if (order === "shuffle") deck = shuffle(items);
+  else if (m === "mistakes") deck = items.slice().sort((a, b) => FILE_POS[a.id] - FILE_POS[b.id]);
+  else deck = items.slice();
   pos = 0; ok = 0; bad = 0; wrongIds = [];
   haptic();
   render();
@@ -401,7 +421,9 @@ function render() {
   $("qtag").textContent = item.tag;
   $("qtext").textContent = item.prompt;
   $("feedback").innerHTML = "";
-  $("bottom").classList.add("hidden");
+  selectedBtn = null;
+  $("nextBtn").textContent = "Обери відповідь";
+  $("nextBtn").disabled = true;
 
   const options = shuffle([{ text: item.answer, right: true }, ...distractors(item).map(t => ({ text: t, right: false }))]);
   const box = $("opts");
@@ -412,14 +434,27 @@ function render() {
     b.dataset.right = o.right ? "1" : "0";
     b.innerHTML = '<span class="l">' + "ABCD"[i] + "</span><span></span>";
     b.lastChild.textContent = o.text;
-    b.onclick = () => choose(b, item);
+    b.onclick = () => select(b);
     box.appendChild(b);
   });
   window.scrollTo(0, 0);
 }
 
+// Спершу вибір (можна передумати), а перевірка — лише після «Підтвердити».
+let selectedBtn = null;
+function select(btn) {
+  if (answered) return;
+  if (selectedBtn) selectedBtn.classList.remove("selected");
+  selectedBtn = btn;
+  btn.classList.add("selected");
+  try { if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); } catch (e) {}
+  $("nextBtn").textContent = "✔ Підтвердити";
+  $("nextBtn").disabled = false;
+}
+
 function choose(btn, item) {
   if (answered) return;
+  btn.classList.remove("selected");
   answered = true;
   const right = btn.dataset.right === "1";
   document.querySelectorAll(".opt").forEach(b => {
@@ -447,7 +482,7 @@ function choose(btn, item) {
     $("feedback").appendChild(ex);
   }
   $("nextBtn").textContent = pos + 1 < deck.length ? "Далі →" : "Показати результат";
-  $("bottom").classList.remove("hidden");
+  $("nextBtn").disabled = false;
 }
 
 function next() {
@@ -505,7 +540,10 @@ function showBest() {
 
 // ---------- events ----------
 document.querySelectorAll(".mode").forEach(b => b.onclick = () => start(b.dataset.mode));
-$("nextBtn").onclick = next;
+$("nextBtn").onclick = () => {
+  if (answered) next();
+  else if (selectedBtn) choose(selectedBtn, deck[pos]);
+};
 $("again").onclick = () => start(mode, lastIds);
 $("retryWrong").onclick = () => start("retry", wrongIds.slice());
 $("toHome").onclick = () => { refreshHome(); show("home"); };
@@ -521,6 +559,8 @@ if (tg && tg.BackButton) tg.BackButton.onClick(() => {
 });
 document.querySelectorAll("#themeSeg button").forEach(b => b.onclick = () => { haptic(); applyTheme(b.dataset.theme); });
 $("themeQuick").onclick = () => { haptic(); applyTheme(currentDark() ? "light" : "dark"); };
+document.querySelectorAll("#orderSeg button").forEach(b => b.onclick = () => { haptic(); applyOrder(b.dataset.order); });
+applyOrder(order);
 refreshHome();
 show("home");
 </script>
